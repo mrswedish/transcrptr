@@ -2,7 +2,8 @@
 name = "tauri-app"
 version = "2.4.3"
 description = "A Tauri App"
-authors = ["you"]
+authors = ["Patrik Svensk"]
+license = "MIT"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

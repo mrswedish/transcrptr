@@ -309,3 +309,7 @@ Pianissimo laddar en inbäddad `onnxruntime.dll` (Microsofts ONNX Runtime 1.24.2
 ## Tillgänglighet
 
 Appen är granskad mot WCAG 2.1 AA (EN 301 549). Se [TILLGANGLIGHET.md](TILLGANGLIGHET.md) för vad som är gjort och vad som återstår att verifiera (bland annat test med skärmläsare).
+
+## Licens
+
+Transkribera är fri programvara under [MIT-licensen](LICENSE), Copyright (c) 2026 Patrik Svensk. Modellerna och den inbäddade koden från andra projekt har sina egna licenser (till exempel CC BY 4.0 för Pianissimo och Apache 2.0 för speakrs), se `NOTICE`.
