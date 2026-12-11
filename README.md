@@ -12,7 +12,7 @@ Transkribera är en lokal, integritetsfokuserad skrivbordsapp som omvandlar tal 
 
 1. Ladda ner `Transkribera-portable.exe` från [Releases](https://github.com/mrswedish/transcrptr/releases) och dubbelklicka. Första starten hämtar språkmodellen en gång (ca 0,7 GB).
 2. Tryck **Spela in** (eller **Öppna** för en ljudfil) och sedan **Transkribera nu**.
-3. Rätta texten genom att klicka på den. **Kopiera** eller **Spara text** när du är klar; tiderna följer inte med. **Rensa** tömmer fönstret (inspelningen sparas ändå).
+3. Rätta texten genom att klicka på den. **Kopiera** eller **Spara text** när du är klar; tiderna följer inte med. **Rensa** tömmer fönstret och låter dig välja om inspelningen ska sparas eller raderas.
 
 Det finns en [steg för steg-guide med bilder](KOM-IGANG.md).
 

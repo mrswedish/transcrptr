@@ -1345,10 +1345,16 @@ btnRecord.addEventListener("click", async () => {
 // (t.ex. "Radera N inspelningar" visades felaktigt vid ny inspelning).
 const CONFIRM_DEFAULT_MSG = "Du har en transkribering som inte sparats. En ny inspelning kommer att ersätta den.";
 const CONFIRM_DEFAULT_TITLE = "Ny inspelning";
-function showConfirm(msg, title, okLabel) {
+// Ger true (OK), false (Avbryt) eller "extra" om en tredje knapp (extraLabel) valdes.
+function showConfirm(msg, title, okLabel, extraLabel) {
   return new Promise(resolve => {
     if (!confirmModal) { resolve(true); return; }
     if (confirmOk) confirmOk.textContent = okLabel || "Fortsätt";
+    const confirmExtra = document.getElementById("confirm-extra");
+    if (confirmExtra) {
+      confirmExtra.textContent = extraLabel || "";
+      confirmExtra.classList.toggle("hidden", !extraLabel);
+    }
     const p = confirmModal.querySelector("p");
     if (p) p.innerText = msg || CONFIRM_DEFAULT_MSG;
     const h = document.getElementById("confirm-title");
@@ -1356,13 +1362,17 @@ function showConfirm(msg, title, okLabel) {
     confirmModal.classList.remove("hidden");
     const onOk = () => { cleanup(); resolve(true); };
     const onCancel = () => { cleanup(); resolve(false); };
+    const onExtra = () => { cleanup(); resolve("extra"); };
     const cleanup = () => {
       confirmModal.classList.add("hidden");
       confirmOk.removeEventListener("click", onOk);
       confirmCancel.removeEventListener("click", onCancel);
+      confirmExtra?.removeEventListener("click", onExtra);
+      confirmExtra?.classList.add("hidden");
     };
     confirmOk.addEventListener("click", onOk);
     confirmCancel.addEventListener("click", onCancel);
+    if (extraLabel) confirmExtra?.addEventListener("click", onExtra);
   });
 }
 
@@ -1394,14 +1404,54 @@ btnClear?.addEventListener("click", async () => {
     announce("Fönstret är redan tomt.");
     return;
   }
-  const ok = await showConfirm(
-    "Texten i fönstret tas bort. Inspelningen finns kvar under Senaste inspelningar.",
-    "Rensa", "Rensa");
-  if (!ok) return;
+  const sessionDir = await currentSessionDir();
+  const choice = sessionDir
+    ? await showConfirm(
+        "Rensa tömmer fönstret, och inspelningen finns kvar under Senaste inspelningar. " +
+        "Radera tömmer fönstret och tar även bort inspelningen från datorn.",
+        "Rensa", "Rensa", "Radera")
+    : await showConfirm(
+        "Texten i fönstret tas bort. Ljudfilen på datorn rörs inte.",
+        "Rensa", "Rensa");
+  if (!choice) return;
+
+  if (choice === "extra") {
+    const sure = await showConfirm(
+      "Texten rensas och inspelningen raderas från datorn med alla ljudfiler och transkript. Det går inte att ångra.",
+      "Radera inspelningen?", "Rensa och radera");
+    if (!sure) return;
+    try {
+      await invoke("delete_recording", { recordingDir: recordingDir || null, path: sessionDir });
+      logToFile(`rensa: raderade inspelningen ${sessionDir}`);
+    } catch (e) {
+      logToFile(`rensa: kunde inte radera ${sessionDir}: ${e}`);
+      await message(`Kunde inte radera inspelningen: ${e}\n\nTexten i fönstret ligger kvar.`,
+        { title: "Radering misslyckades", kind: "error" });
+      return;
+    }
+    clearTranscriptView();
+    announce("Fönstret är rensat och inspelningen raderad.");
+    return;
+  }
+
   clearTranscriptView();
   logToFile("rensa: fönstret tömt");
   announce("Fönstret är rensat.");
 });
+
+// Sessionsmappen för det som visas i fönstret, om det är en inspelning gjord i appen.
+// En ljudfil som öppnats från annat håll har ingen sådan mapp (null), och då erbjuds
+// bara Rensa. Rust kontrollerar dessutom att mappen ligger i inspelningsmappen.
+async function currentSessionDir() {
+  let p = lastTranscribedPath;
+  if (!p && pendingRecording && pendingRecording.type === "wav-file") {
+    p = pendingRecording.filePath;
+    if (!p) { try { p = await invoke("get_recording_path"); } catch (_) {} }
+  }
+  const dir = sessionDirFromRecordingPath(p);
+  const name = dir.split(/[/\\]/).pop() || "";
+  return /^(inspelning|recording)-/.test(name) ? dir : null;
+}
 
 async function startRecording() {
   const isWindows = navigator.userAgent.includes('Windows');
