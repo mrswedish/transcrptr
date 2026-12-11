@@ -44,7 +44,8 @@ Kryssa i **Identifiera talare** *innan* du transkriberar. Första gången hämta
 - **Rätta:** klicka på en rad (eller tryck Enter när den är markerad), skriv, och tryck Esc när du är klar.
 - **Lyssna:** klicka på en tidsstämpel (till exempel `0:17`) för att hoppa dit i inspelningen.
 - **Sök och ersätt:** tryck **Ctrl+F**.
-- **Spara:** **Kopiera** lägger texten i urklipp, **Spara text** skapar en `.txt`-fil.
+- **Spara:** **Kopiera** lägger texten i urklipp, **Spara text** skapar en `.txt`-fil. Tiderna följer aldrig med. Vill du se texten utan tider i appen, tryck **Utan tider**.
+- **Börja om:** **Rensa** tömmer fönstret, till exempel efter en testinspelning. Välj **Rensa** för att behålla inspelningen under Senaste inspelningar, eller **Radera** för att även ta bort den från datorn (du får bekräfta en gång till).
 
 ## Bra att veta
 

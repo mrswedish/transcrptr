@@ -94,15 +94,19 @@
           <span class="material-symbols-outlined">spellcheck</span>
           <span>Ordlista</span>
         </button>
-        <button id="btn-segment-toggle" class="hidden btn btn-ghost btn-sm" title="Växla segmentvy / råtext">
+        <button id="btn-segment-toggle" class="hidden btn btn-ghost btn-sm" title="Visa texten med eller utan tider. Tiderna följer aldrig med när du kopierar eller sparar.">
           <span class="material-symbols-outlined">view_list</span>
-          <span id="segment-toggle-label">Segmentvy</span>
+          <span id="segment-toggle-label">Med tider</span>
         </button>
         <button id="btn-redo" class="hidden btn btn-ghost btn-sm" title="Gör om transkriberingen med nuvarande inställningar">
           <span class="material-symbols-outlined">refresh</span>
           <span>Gör om</span>
         </button>
         <span class="w-px h-5 bg-line mx-1" aria-hidden="true"></span>
+        <button id="btn-clear" class="btn btn-ghost btn-sm" title="Töm fönstret. Inspelningen finns kvar under Senaste inspelningar.">
+          <span class="material-symbols-outlined">close</span>
+          <span>Rensa</span>
+        </button>
         <button id="btn-copy" class="btn btn-sm">
           <span class="material-symbols-outlined">content_copy</span>
           <span>Kopiera</span>
@@ -502,6 +506,7 @@
       <div class="dialog-actions">
         <button id="confirm-cancel" class="btn" data-autofocus>Avbryt</button>
         <button id="confirm-ok" class="btn btn-primary">Fortsätt</button>
+        <button id="confirm-extra" class="hidden btn btn-danger">Radera</button>
       </div>
     </div>
   </div>
