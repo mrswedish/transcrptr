@@ -12,7 +12,7 @@ Transkribera är en lokal, integritetsfokuserad skrivbordsapp som omvandlar tal 
 
 1. Ladda ner `Transkribera-portable.exe` från [Releases](https://github.com/mrswedish/transcrptr/releases) och dubbelklicka. Första starten hämtar språkmodellen en gång (ca 0,7 GB).
 2. Tryck **Spela in** (eller **Öppna** för en ljudfil) och sedan **Transkribera nu**.
-3. Rätta texten genom att klicka på den. **Kopiera** eller **Spara text** när du är klar.
+3. Rätta texten genom att klicka på den. **Kopiera** eller **Spara text** när du är klar; tiderna följer inte med. **Rensa** tömmer fönstret (inspelningen sparas ändå).
 
 Det finns en [steg för steg-guide med bilder](KOM-IGANG.md).
 
@@ -47,7 +47,7 @@ Standardmodellen **Snabbast** är [Pianissimo](https://klang.ai/pianissimo-sv/) 
 - **👥 Identifiera talare:** Valfri kryssruta som märker "Talare 1, 2, …" och låter dig döpa om dem. Körs helt lokalt (se nedan).
 - **✏️ Redigera transkribering:** Redigera, sök och ersätt direkt i appen (Ctrl+F).
 - **📝 Personliga ordlistor:** Flera ordlistor (till exempel per avdelning) med facktermer och egennamn. Efter transkriberingen rättas liknande felhörningar automatiskt, oavsett motor — till exempel "Kulturum" till "Qulturum", även med ändelse ("Kulturumet" blir "Qulturumet"). Rättar du ett ord i segmentvyn kan du lägga till det i ordlistan med ett klick. Listorna sparas i en fil som kan säkerhetskopieras. För Whisper skickas orden dessutom som ledtråd.
-- **🎬 Segmentredigering:** Visa transkriberingen som tidsstämplade rader — klicka på en tidsstämpel för att hoppa direkt till den punkten i inspelningen. Progressiv rendering håller UI:t responsivt även för flertimmes-transkriberingar.
+- **🎬 Segmentredigering:** Visa transkriberingen som tidsstämplade rader — klicka på en tidsstämpel för att hoppa direkt till den punkten i inspelningen. **Utan tider** visar samma text utan tidsstämplar. Progressiv rendering håller UI:t responsivt även för flertimmes-transkriberingar.
 - **🔊 Synkad ljudspelare:** Spela upp inspelningen direkt i appen med automatisk markering av det aktiva textsegmentet.
 - **〰️ Osäkra ord (Whisper):** Ord med låg igenkänningssäkerhet får en prickad understrykning i segmentvyn. Tröskelvärdet justeras under Avancerat i inställningarna.
 - **💾 Spara:** Exportera text som `.txt` eller spara inspelningen som en ny `.wav`-fil (originalet ligger redan kvar i sessionsmappen).

@@ -24,6 +24,7 @@ const badge = document.getElementById("status-badge");
 const btnRecord = document.getElementById("btn-record");
 const btnFile = document.getElementById("btn-file");
 const btnCopy = document.getElementById("btn-copy");
+const btnClear = document.getElementById("btn-clear");
 const btnSave = document.getElementById("btn-save");
 const outputText = document.getElementById("output-text");
 // Inspelningstillstånds-element (control-row layout, v1.1.96)
@@ -1120,12 +1121,14 @@ function updateBadge(text, className) {
 }
 
 function enableControls() {
+  if (btnClear) btnClear.disabled = false;
   btnRecord.disabled = false;
   btnFile.disabled = false;
   btnSettings.disabled = false;
 }
 
 function disableControls() {
+  if (btnClear) btnClear.disabled = true;
   btnRecord.disabled = true;
   btnFile.disabled = true;
   btnSettings.disabled = true;
@@ -1363,24 +1366,14 @@ function showConfirm(msg, title, okLabel) {
   });
 }
 
-async function startRecording() {
-  const isWindows = navigator.userAgent.includes('Windows');
-  if (!isWindows) {
-    await message("Inspelning stöds just nu bara i Windows-versionen. Du kan öppna en ljudfil i stället.",
-      { title: "Inspelning ej tillgänglig", kind: "info" });
-    return;
-  }
-  logToFile(`startRecording: isWindows=${isWindows}, wasapiEnabled=${wasapiEnabled}, selectedMicId=${selectedMicId}, recordingDir=${recordingDir || "<default>"}`);
-  // Discard any pending post-recording choice if user starts a new recording
+// Tömmer transkriberingsfönstret: text, segment, spelare och knappar som hör till
+// förra transkriberingen. Inspelningen på disk rörs inte.
+function clearTranscriptView() {
   if (pendingRecording) {
     pendingRecording = null;
     hidePostRecordingActions();
   }
-  // Rensa eventuell player från en föregående session
   teardownPlayer();
-  // v1.5: rensa transkriberingsfönstret + segment-state vid ny inspelning så
-  // gammal text/segment inte ligger kvar (state-läckage). Varningsrutan har redan
-  // körts i btn-record-handlern innan vi kommer hit.
   outputText.value = "";
   transcriptSegments = [];
   segmentRowsCache = [];
@@ -1392,6 +1385,34 @@ async function startRecording() {
   document.getElementById("btn-segment-toggle")?.classList.add("hidden");
   wasapiRecordingReady = false;
   lastTranscribedPath = null;
+}
+
+btnClear?.addEventListener("click", async () => {
+  if (isRecording) return;
+  const hasText = (outputText.value && outputText.value.trim()) || transcriptSegments.length > 0;
+  if (!hasText && !pendingRecording) {
+    announce("Fönstret är redan tomt.");
+    return;
+  }
+  const ok = await showConfirm(
+    "Texten i fönstret tas bort. Inspelningen finns kvar under Senaste inspelningar.",
+    "Rensa", "Rensa");
+  if (!ok) return;
+  clearTranscriptView();
+  logToFile("rensa: fönstret tömt");
+  announce("Fönstret är rensat.");
+});
+
+async function startRecording() {
+  const isWindows = navigator.userAgent.includes('Windows');
+  if (!isWindows) {
+    await message("Inspelning stöds just nu bara i Windows-versionen. Du kan öppna en ljudfil i stället.",
+      { title: "Inspelning ej tillgänglig", kind: "info" });
+    return;
+  }
+  logToFile(`startRecording: isWindows=${isWindows}, wasapiEnabled=${wasapiEnabled}, selectedMicId=${selectedMicId}, recordingDir=${recordingDir || "<default>"}`);
+  // Varningsrutan har redan körts i btn-record-handlern innan vi kommer hit.
+  clearTranscriptView();
   try {
     let recordingStatusMsg = "Spelar in...";
     // v1.4.6: På Windows använder vi ALLTID Rust-backend för tempfiler/krasch-skydd.
@@ -2107,7 +2128,7 @@ function showSegmentView() {
   const editor = document.getElementById("segment-editor");
   if (editor) editor.classList.remove("hidden");
   const label = document.getElementById("segment-toggle-label");
-  if (label) label.textContent = "Råtext";
+  if (label) label.textContent = "Utan tider";
   const toggleBtn = document.getElementById("btn-segment-toggle");
   if (toggleBtn) {
     const icon = toggleBtn.querySelector(".material-symbols-outlined");
@@ -2122,7 +2143,7 @@ function showRawView() {
   const editor = document.getElementById("segment-editor");
   if (editor) editor.classList.add("hidden");
   const label = document.getElementById("segment-toggle-label");
-  if (label) label.textContent = "Segmentvy";
+  if (label) label.textContent = "Med tider";
   const toggleBtn = document.getElementById("btn-segment-toggle");
   if (toggleBtn) {
     const icon = toggleBtn.querySelector(".material-symbols-outlined");
@@ -2394,18 +2415,72 @@ async function copyText(text) {
 // -------------------------------------------------------------
 // Copy Logic
 // -------------------------------------------------------------
-btnCopy.addEventListener("click", () => {
-  const text = segmentViewActive && transcriptSegments.length > 0
+// Samma text som Spara text: talarnamn men inga tider.
+function getExportText() {
+  return segmentViewActive && transcriptSegments.length > 0
     ? buildPlainText()
     : outputText.value;
-  if (text) {
-    navigator.clipboard.writeText(text).then(() => {
-      // Behåll ikonspråket (Material Symbols) i stället för en emoji.
-      const prevIcon = btnCopy.innerHTML;
-      btnCopy.innerHTML =
-        `<span class="material-symbols-outlined">check</span><span>Kopierad</span>`;
-      setTimeout(() => { btnCopy.innerHTML = prevIcon; }, 2000);
-    });
+}
+
+function escapeHtml(t) {
+  return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// Formaterad variant för appar som hellre tar emot HTML (Word, OneNote, webbappar):
+// ett stycke per rad, talarrubriker ("Namn:") i fetstil.
+function textToHtml(text, boldSpeakers) {
+  const paras = text.split("\n").map(line => {
+    if (!line.trim()) return "";
+    const esc = escapeHtml(line);
+    return boldSpeakers && /^[^\s].{0,40}:$/.test(line) ? `<p><strong>${esc}</strong></p>` : `<p>${esc}</p>`;
+  }).join("");
+  return `<html><body>${paras}</body></html>`;
+}
+
+// Skriver texten till urklipp. Försöker först text + HTML, sedan bara text, sist en
+// dold textruta. Returnerar vilken metod som lyckades; kastar om ingen gjorde det.
+async function writeTranscriptToClipboard(text) {
+  const plain = navigator.userAgent.includes("Windows") ? text.replace(/\r?\n/g, "\r\n") : text;
+  if (navigator.clipboard && typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/plain": new Blob([plain], { type: "text/plain" }),
+        "text/html": new Blob([textToHtml(text, transcriptSegments.some(s => s.speakerId))], { type: "text/html" }),
+      })]);
+      return "html";
+    } catch (e) {
+      logToFile(`kopiera: text+html misslyckades: ${e}`);
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(plain);
+    return "text";
+  } catch (e) {
+    logToFile(`kopiera: writeText misslyckades: ${e}`);
+  }
+  await copyText(plain); // dold textruta; kastar om även den misslyckas
+  return "fallback";
+}
+
+btnCopy.addEventListener("click", async () => {
+  const text = getExportText();
+  if (!text || !text.trim()) {
+    announce("Det finns ingen text att kopiera.");
+    return;
+  }
+  try {
+    const method = await writeTranscriptToClipboard(text);
+    logToFile(`kopiera: ${text.length} tecken, metod=${method}`);
+    // Behåll ikonspråket (Material Symbols) i stället för en emoji.
+    const prevIcon = btnCopy.innerHTML;
+    btnCopy.innerHTML =
+      `<span class="material-symbols-outlined">check</span><span>Kopierad</span>`;
+    announce("Texten är kopierad.");
+    setTimeout(() => { btnCopy.innerHTML = prevIcon; }, 2000);
+  } catch (e) {
+    logToFile(`kopiera: misslyckades helt: ${e}`);
+    await message("Texten kunde inte kopieras. Använd Spara text i stället.",
+      { title: "Kopiering misslyckades", kind: "error" });
   }
 });
 
@@ -2413,9 +2488,7 @@ btnCopy.addEventListener("click", () => {
 // Save to File Logic
 // -------------------------------------------------------------
 btnSave.addEventListener("click", async () => {
-  const content = segmentViewActive && transcriptSegments.length > 0
-    ? buildPlainText()
-    : outputText.value;
+  const content = getExportText();
   if (!content || !content.trim()) return;
   try {
     await invoke("save_text_file", { content });
